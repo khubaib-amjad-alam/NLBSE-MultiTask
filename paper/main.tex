@@ -1,0 +1,160 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+% Repository link (single place to edit; see note on anonymity in the cover message).
+\newcommand{\repourl}{https://github.com/khubaib-amjad-alam/NLBSE-MultiTask/}
+\newcommand{\rqanswer}[2]{\par\smallskip\noindent\textbf{Answer to RQ#1.} #2\par\smallskip}
+
+\begin{document}
+
+\title{Weighting Rare Positives Matters: A Multitask CodeBERT for Joint Vulnerability and SATD Detection\\
+\large NLBSE'27 Tool Competition Submission}
+
+\author{\IEEEauthorblockN{Anonymous Author(s)}
+\IEEEauthorblockA{Anonymous Institution}}
+
+\maketitle
+
+\begin{abstract}
+Self-admitted technical debt (SATD) and vulnerabilities are complementary signals of low internal quality, and the NLBSE'27 tool competition asks for one model that detects both in a C/C++ function. We submit a multitask CodeBERT that keeps the official baseline's architecture and size, places the function's comments before its code, and weights the rare positives in the loss. On the public test split (30,655 functions) it reaches a mean F1 of \textbf{0.929} against 0.910 for the re-scored baseline, with +2.2\% GFLOPs and unchanged runtime, which gives a competition score of 0.832 against 0.823. The gain comes entirely from SATD (F1 0.932 vs.\ 0.881; Holm-adjusted McNemar $p<10^{-8}$); vulnerability F1 is lower (0.926 vs.\ 0.939) after one epoch. A three-seed factorial ablation on held-out validation data shows that class weighting is necessary for SATD to be learnable and that comments-first input adds a consistent further gain; threshold tuning does not help. Two thirds of the remaining SATD errors (44 of 66) occur in functions without any comment.
+\end{abstract}
+
+\begin{IEEEkeywords}
+self-admitted technical debt, vulnerability detection, multitask learning, CodeBERT, NLBSE
+\end{IEEEkeywords}
+
+\section{Introduction}
+Technical debt that developers admit in comments (SATD) is most often design or requirement debt~\cite{maldonado2017}, while vulnerabilities violate the security quality attribute; both are cheap to address early and costly once accumulated, and they appear to co-occur~\cite{russo2025}. The NLBSE'27 tool competition~\cite{nlbse27} frames their joint detection as a multitask problem on MADE-WIC~\cite{madewic}: given a normalized C/C++ function with its comments, predict \emph{[vulnerability, SATD]}. The official baseline fine-tunes CodeBERT~\cite{codebert} with a shared encoder and a two-output head, and submissions are ranked by a score that weights the mean of the two F1 scores by 0.6 and runtime and GFLOPs by 0.2 each. We ask:
+
+\textbf{RQ1.} How do a lexical TF-IDF model, the official baseline and our multitask variant compare on F1 and cost?\\
+\textbf{RQ2.} Which design choices (comment placement, class weighting, per-label thresholds) account for the difference?\\
+\textbf{RQ3.} Which functions does the model still misclassify?
+
+Our contributions are a same-size variant that improves mean F1 over the re-scored baseline with paired significance tests, a $2\times2$ factorial ablation scored on validation data that separates class weighting from comment placement, an error analysis linking residual SATD errors to comments absent from the input, and a leakage-checked protocol with cached predictions.
+
+\section{Related Work}
+\textbf{SATD detection.} Potdar and Shihab found SATD in 2.4--31\% of the files they studied~\cite{potdar2014}; Maldonado et al.\ detected design and requirement SATD with a maximum-entropy classifier~\cite{maldonado2017}, and Ren et al.\ used a CNN with key-phrase explanations~\cite{ren2019}. These approaches classify individual comments; we predict SATD for a function from code and comments jointly.
+
+\textbf{Vulnerability data and quality.} MADE-WIC~\cite{madewic} fuses SATD annotations with function-level C/C++ vulnerability data from Devign and Big-Vul. Chakraborty et al.\ showed that deep models lose much of their reported performance on realistic data~\cite{chakraborty2022}, and Croft et al.\ reported 20--71\% inaccurate labels and many duplicates in such datasets~\cite{croft2023}, which motivates our leakage checks and label-noise discussion.
+
+\textbf{Transformers and multitask learning at NLBSE.} Earlier NLBSE tool-competition entries fine-tuned pretrained BERT-based encoders for code-comment classification~\cite{alam2025} and issue-report classification~\cite{alam2024}. We follow the same pretrained-encoder recipe, but for a joint two-label task whose SATD label is extremely rare (1.65\%). Work on the NLBSE'25 comment-classification data found that class-weighted losses help fine-tuned CodeBERT variants, with the best weighting scheme depending on the language~\cite{mock2025}; we use a simple square-root inverse-frequency weight and isolate its effect against comment placement. Russo et al.\ compared single- and multitask CodeBERT on MADE-WIC and found no significant difference, even with a weighted loss~\cite{russo2025}; we keep the multitask setting fixed and study input construction, loss weighting and thresholds.
+
+\section{Approach}
+\textbf{Data and protocol.} The competition data (MADE-WIC, CC BY 4.0) has 214,586 training and 30,655 public test functions from 15 projects; the hidden test split is held by the organizers. In both splits 32.8\% of functions are vulnerable, 1.65\% carry SATD and 1.09\% both, and only 14\% contain a comment; \emph{todo}, \emph{fixme} and \emph{xxx} occur in 34\%, 27\% and 21\% of SATD comments and in at most 0.03\% of other comments. We hold out 10\% of training as validation (stratified, seed 42; 21,459 functions), split into a 5,000-function \emph{threshold-selection} subset and a 16,459-function \emph{development} subset used only for the ablation. We found 808 exact duplicates inside training and 251 test functions (0.82\%) that also occur in training. All newly trained models use 192,125 training rows after removing duplicates and any overlap with validation or test, and every approach is also scored on a \emph{clean} test subset. The public test split is used only for the final comparison: no epoch count, threshold, loss weight or architecture was chosen on it.
+
+\textbf{Approaches.} \emph{A1 TF-IDF + LR:} identifier unigrams and bigrams (300k features) with one class-balanced logistic regression per label. \emph{A2 Official baseline:} the organizers' released \texttt{codebert-base} with a two-output head, code-only input, threshold 0.5, re-scored by us. \emph{A3 Ours:} the same architecture (124.6M parameters) with three changes. (a) \emph{Comments first:} all \texttt{//} and \texttt{/* */} comments are extracted by regular expression (capped at 1,000 characters) and passed as the first segment of a sentence pair, \texttt{<s> comments </s></s> code </s>}, with \texttt{longest\_first} truncation at 512 tokens so that code is cut before comments. (b) \emph{Class-weighted loss:} positives of label $j$ are weighted by $\sqrt{N_j^-/N_j^+}$, i.e.\ 1.43 (vulnerability) and 7.72 (SATD). (c) \emph{Per-label thresholds} selected on the threshold-selection subset from $\{0.02,0.04,\dots,0.94\}$ (selected: 0.44 / 0.10). We submit the default-threshold model (0.5 / 0.5) and report the tuned model as a sensitivity analysis, because tuning showed no benefit on validation data (Table~\ref{tab:ablation}).
+
+\textbf{Setup.} AdamW, learning rate $2\cdot10^{-5}$, weight decay 0.01, 6\% warm-up, batch size 16, fp16, one epoch (12,008 steps, 79 min on a Colab T4), seed 42. Paired predictions are compared with McNemar's test~\cite{dietterich1998} (continuity-corrected, Holm-adjusted over eight comparisons) and paired bootstrap 95\% intervals (2,000 resamples). The ablation trains each of four variants (comment placement $\times$ loss weighting) on a stratified 10\% sample of the clean rows (19,212 functions, new sample per seed; seeds 42--44), tunes thresholds on the threshold-selection subset and scores the development subset; the test split is not used. Runtime is the wall-clock time of one batched prediction pass (batch 64, fp16, T4) over the test split; GFLOPs use PyTorch's \texttt{FlopCounterMode} on 200 random test functions at batch size one, with each model's own input format, scaled by 30,655.
+
+\section{Results}
+\begin{table*}[t]
+\centering
+\caption{Public test split (30,655 functions). Avg.\ columns average the two categories; $S$ is the competition score (Eq.~\ref{eq:score}). Runtime and GFLOPs are totals for one pass over the test split on a T4 (GFLOPs: per-function mean $\times$ 30,655). Tuned thresholds are selected on validation (TF-IDF 0.54/0.86; ours 0.44/0.10); the baseline with tuned thresholds (0.28/0.02) is identical in mean F1 (0.910). Both transformers have 124.6M parameters. Best per column in bold.}
+\label{tab:main}
+\footnotesize\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{lccccccccccccc}
+\toprule
+ & \multicolumn{3}{c}{Vulnerability} & \multicolumn{3}{c}{SATD} & \multicolumn{3}{c}{Average} & Runtime & GFLOPs & \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+Approach & P & R & F1 & P & R & F1 & P & R & F1 & (s) & ($10^6$) & $S$ \\
+\midrule
+A1 TF-IDF + LR (tuned $t$) & .739 & .758 & .748 & .966 & .675 & .795 & .852 & .717 & .772 & 2.0 & -- & -- \\
+A2 Official baseline ($t{=}0.5$) & \textbf{.943} & \textbf{.935} & \textbf{.939} & .978 & .802 & .881 & .960 & .869 & .910 & \textbf{221.7} & \textbf{1.180} & .8231 \\
+A3 Ours ($t{=}0.5$), submitted & .933 & .919 & .926 & \textbf{.993} & \textbf{.877} & \textbf{.932} & \textbf{.963} & .898 & \textbf{.929} & 222.1 & 1.206 & \textbf{.8324} \\
+A3 Ours (tuned $t$) & .928 & .923 & .925 & .991 & \textbf{.877} & .931 & .959 & \textbf{.900} & .928 & 222.1 & 1.206 & .8320 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{RQ1: Comparison of approaches}
+Table~\ref{tab:main} shows that the submitted model reaches a mean F1 of 0.929, 0.019 above the baseline, whose scores (0.939 / 0.881 / 0.910) and accuracies (0.960 / 0.996) we reproduce exactly. For the tuned model, whose paired bootstrap we computed, the gain is 0.018 with a 95\% interval of [0.010, 0.027]. The tasks move in opposite directions. On SATD our model is right where the baseline is wrong 46 times and the reverse 3 times (McNemar $\chi^2=36.0$, Holm-adjusted $p=7.9\cdot10^{-9}$); recall rises from 0.802 to 0.877 while precision also rises, F1 improves by 0.049 ([0.034, 0.067]), MCC from 0.884 to 0.932 and PR-AUC from 0.817 to 0.889, so the gain is not a threshold artifact. In absolute terms, at $t=0.5$ the model finds 443 of the 505 SATD functions against 405 for the baseline, with 3 instead of 9 false alarms. On vulnerability the baseline is better (705 vs.\ 432 discordant pairs; F1 $-0.014$, [$-0.017$, $-0.010$]; adjusted $p<10^{-14}$), also in MCC (0.909 vs.\ 0.890), likely because of our single epoch; at $t=0.5$ this amounts to about 170 more missed and about 90 more falsely flagged functions out of 30,655. TF-IDF trails both transformers by 0.14--0.16 mean F1, yet its SATD precision of 0.966 shows how lexical SATD is. Removing the 251 overlapping test functions changes no F1 by more than 0.001, so leakage does not explain the results. The input is slightly longer, raising compute by 2.2\% (38.5 to 39.3 GFLOPs per function) without a measurable runtime change; training took 79 min against 48\,s for TF-IDF.
+
+\textbf{Competition score.} Submissions are ranked by
+\begin{equation}
+S = 0.6\,\overline{F_1} + 0.2\max\!\Big(\tfrac{R_{\max}-\bar r}{R_{\max}},0\Big) + 0.2\max\!\Big(\tfrac{G_{\max}-\bar g}{G_{\max}},0\Big),
+\label{eq:score}
+\end{equation}
+where $\bar r$ and $\bar g$ are the runtime (s) and GFLOPs of one pass over the test split, with $R_{\max}=1000$\,s and $G_{\max}=3\cdot10^{6}$ GFLOPs in the reference notebook. Our model scores $S=0.8324$ against $0.8231$ for the baseline ($+0.0093$): the F1 gain adds $+0.0111$, the runtime term changes by $-0.0001$ and the GFLOPs term by $-0.0017$. The efficiency terms are close to equal for both models, so the ranking is decided by F1.
+
+\rqanswer{1}{Our method improves the competition metric over the official baseline (mean F1 0.929 vs.\ 0.910) at the same model size and nearly the same cost (score 0.832 vs.\ 0.823). The whole gain comes from SATD (+0.049 F1); vulnerability F1 is 0.014 lower.}
+
+\subsection{RQ2: Ablation}
+\begin{table}[t]
+\centering
+\caption{Factorial ablation, mean $\pm$ sd over seeds 42--44 (10\% training data; 16,459-function validation development subset; test split not used). Best per column in bold.}
+\label{tab:ablation}
+\scriptsize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{llccc}
+\toprule
+Variant & Thr. & Vuln.\ F1 & SATD F1 & Mean F1 \\
+\midrule
+V0 code, plain loss & 0.5 & .828$\pm$.004 & .000$\pm$.000 & .414$\pm$.002 \\
+ & tuned & .828$\pm$.004 & .292$\pm$.262 & .560$\pm$.131 \\
+V1 comments first, plain & 0.5 & \textbf{.829}$\pm$.014 & .294$\pm$.509 & .561$\pm$.261 \\
+ & tuned & \textbf{.829}$\pm$.014 & .447$\pm$.375 & .638$\pm$.194 \\
+V2 code, class weights & 0.5 & .820$\pm$.006 & .833$\pm$.029 & .827$\pm$.016 \\
+ & tuned & .820$\pm$.006 & .848$\pm$.011 & .834$\pm$.007 \\
+V3 comments first, weights & 0.5 & .826$\pm$.014 & \textbf{.889}$\pm$.001 & \textbf{.858}$\pm$.007 \\
+ & tuned & .825$\pm$.013 & \textbf{.889}$\pm$.003 & .857$\pm$.005 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/ablation_satd.pdf}
+\caption{SATD F1 at threshold 0.5 on the validation development subset for the four variants (10\% of the training data, seeds 42--44). Without class weights, SATD F1 collapses to zero in five of six runs.}
+\label{fig:ablation}
+\end{figure}
+
+Table~\ref{tab:ablation} and Fig.~\ref{fig:ablation} separate the two training-side changes. \emph{Class weighting is decisive.} With 19,212 training functions (about 320 SATD positives) the unweighted variants predicted no SATD at threshold 0.5 in five of six runs, whereas the weighted variants reached $0.833\pm0.029$ (V2) and $0.889\pm0.001$ (V3); this collapse reflects a small, one-epoch budget and should not be extrapolated to full-data training. \emph{Comments first helps once weighting is present:} it adds 0.056 (threshold 0.5) and 0.041 (tuned) SATD F1, raises SATD recall from 0.766 to 0.817, and V3 exceeds V2 in all three seeds (0.890/0.888/0.890 vs.\ 0.849/0.800/0.851). Without weights its apparent effect (0.29 vs.\ 0.00) stems from a single seed. \emph{Threshold tuning adds little:} 0.015 for V2 and nothing for V3, and on the full model the tuned thresholds neither help nor hurt on test (mean F1 $-0.0006$, CI [$-0.0019$, $0.0002$]; adjusted $p\geq0.40$); about 80 SATD positives in the threshold-selection subset make a threshold such as 0.10 poorly determined. Vulnerability F1 is unaffected by any change (0.820--0.829).
+
+\rqanswer{2}{Class weighting makes SATD learnable (F1 0.000 $\rightarrow$ 0.833 at $t=0.5$); comments-first input adds a consistent +0.056 on top ($0.889\pm0.001$); thresholds make no significant difference.}
+
+\subsection{RQ3: Error analysis}
+For the tuned model, the 3,498 test functions whose comments-first input exceeds 512 tokens (11.4\%) have a vulnerability error rate of 11.6\% against 4.0\% for the rest, and a SATD error rate of 0.43\% against 0.19\%; functions with comments are also harder (vulnerability 9.0\% vs.\ 4.2\%; SATD 0.50\% vs.\ 0.17\%). Fig.~\ref{fig:cm} shows that vulnerability errors are balanced (722 false alarms, 773 misses), whereas SATD errors are almost all misses (62 misses, 4 false alarms; the submitted model has 3 false alarms), so SATD performance is recall-limited. Of the 66 SATD errors, 44 occur in functions with no comment and 15 exceed 512 tokens, and only one miss contains a \emph{todo}-style keyword; of the 1,495 vulnerability errors, 1,095 occur in comment-less functions and 405 exceed 512 tokens. Of 30 sampled errors (15 per task), 10 of the 14 SATD misses have no comment in the input; MADE-WIC also annotates leading comments preceding a function~\cite{madewic}, which the competition input lacks, so these labels appear unrecoverable (a hypothesis we have not checked against the annotation protocol). Four further misses show implicit debt without keywords (e.g., ``new problem now bump the values \dots\ patched up command''); the sampled SATD false alarm (``weird weird'') and one vulnerability false alarm at probability 0.998 look like label noise~\cite{croft2023}; and 5 of 15 vulnerability errors exceed 512 tokens.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/confusion_matrices.pdf}
+\caption{Confusion matrices of the tuned model on the public test split (counts and row-normalized rates).}
+\label{fig:cm}
+\end{figure}
+
+\rqanswer{3}{Errors cluster in long functions (vulnerability error 11.6\% vs.\ 4.0\%) and, for SATD, in functions without comments (44 of 66), whose labels cannot be recovered from the input.}
+
+\textbf{Discussion.} The ablation suggests why the changes help SATD but not vulnerability detection. SATD is rare (1.65\%) and lexically marked, so an unweighted objective is dominated by negatives and the weight of 7.72 mainly moves the operating point towards recall, while placing comments first plausibly keeps the cue inside the 512-token window. Vulnerability is frequent (32.8\%) and its weight (1.43) leaves the loss nearly unchanged; the decision depends on code semantics, which one epoch of fine-tuning and truncated long functions limit, and comments do not help there (V0 vs.\ V1: 0.828 vs.\ 0.829). We did not tune hyperparameters (learning rate $2\cdot10^{-5}$, one epoch, batch 16 are standard fine-tuning values), so longer training is the most direct route to closing the vulnerability gap; this reading is not tested by our runs.
+
+\section{Threats to Validity}
+\textbf{Internal.} The main model was trained once (seed 42), and the baseline's training budget is not reported, so part of the vulnerability gap may reflect training length. The ablation uses 10\% of the data and validation scoring, so its effects at full scale may differ. \textbf{Construct.} Labels come from automatic and fused annotations~\cite{croft2023}, and SATD labels can depend on comments outside the function. Runtime comes from a single timed pass and GFLOPs from a 200-function sample, measured identically for both models; the score difference is dominated by F1 (Sec.~IV-A). \textbf{External.} Results cover C/C++ functions from 15 projects and the public test split; the hidden split may differ. \textbf{Conclusion.} Paired tests and bootstrap intervals support the comparison with the baseline, while the three-seed ablation gives coarse variance estimates.
+
+\section{Conclusion}
+A multitask CodeBERT that weights its rare SATD positives and shows comments first improves the competition's mean F1 over the official baseline (0.929 vs.\ 0.910) and its score (0.832 vs.\ 0.823) at the same size and nearly the same cost, whereas vulnerability detection is worse. Weighting carries most of the gain, comment placement adds a consistent SATD gain on top, and tuned thresholds contribute nothing. For practitioners, the lesson is that for a rare label such as SATD the training objective matters more than architecture or decision thresholds. The remaining obstacles are label provenance (SATD in comments outside the function) and long functions; next steps are longer training to close the vulnerability gap, repeated seeds for the full model, feeding leading comments where available, and sliding-window handling of inputs beyond 512 tokens.
+
+\section*{Data Availability}
+The code, the executed notebook, all result tables and the cached validation and test predictions are available at \url{\repourl}. The dataset is public (MADE-WIC, CC BY 4.0) and is not redistributed.
+
+\begin{thebibliography}{00}
+\bibitem{nlbse27} M. Mock, T. Borsani, B. Russo, F. Santos, J. Penney, P. Valenzuela-Toledo, T. Kehrer, and S. Panichella, ``The NLBSE'27 tool competition and challenge,'' in \emph{Proc. 6th Int. Workshop on Natural Language-based Software Engineering (NLBSE)}, 2027.
+\bibitem{madewic} M. Mock, J. Melegati, M. Kretschmann, N. E. D\'iaz Ferreyra, and B. Russo, ``MADE-WIC: Multiple annotated datasets for exploring weaknesses in code,'' in \emph{Proc. 39th IEEE/ACM Int. Conf. Automated Software Engineering (ASE)}, 2024.
+\bibitem{russo2025} B. Russo, J. Melegati, and M. Mock, ``Leveraging multi-task learning to improve the detection of SATD and vulnerability,'' in \emph{Proc. 33rd IEEE/ACM Int. Conf. Program Comprehension (ICPC)}, 2025.
+\bibitem{mock2025} M. Mock, T. Borsani, G. Di Fatta, and B. Russo, ``Optimizing deep learning models to address class imbalance in code comment classification,'' arXiv:2501.15854, 2025.
+\bibitem{alam2025} K. A. Alam, W. Ali, S. Aziz, M. Haroon, M. H. Khan, Z. Ahmad, and N. Abbas, ``CodeComClassify: Automating code comments classification using BERT-based language models,'' in \emph{Proc. IEEE/ACM Int. Workshop on Natural Language-Based Software Engineering (NLBSE)}, 2025, pp. 49--53.
+\bibitem{alam2024} K. A. Alam, A. Jumani, H. Aamir, and M. Uzair, ``Classifai: Automating issue reports classification using pre-trained BERT (bidirectional encoder representations from transformers) models,'' in \emph{Proc. 3rd ACM/IEEE Int. Workshop on NL-based Software Engineering (NLBSE)}, 2024, pp. 49--52.
+\bibitem{codebert} Z. Feng \emph{et al.}, ``CodeBERT: A pre-trained model for programming and natural languages,'' in \emph{Findings of EMNLP}, 2020, pp. 1536--1547.
+\bibitem{potdar2014} A. Potdar and E. Shihab, ``An exploratory study on self-admitted technical debt,'' in \emph{Proc. IEEE Int. Conf. Software Maintenance and Evolution (ICSME)}, 2014, pp. 91--100.
+\bibitem{maldonado2017} E. da S. Maldonado, E. Shihab, and N. Tsantalis, ``Using natural language processing to automatically detect self-admitted technical debt,'' \emph{IEEE Trans. Softw. Eng.}, vol. 43, no. 11, pp. 1044--1062, 2017.
+\bibitem{ren2019} X. Ren, Z. Xing, X. Xia, D. Lo, X. Wang, and J. Grundy, ``Neural network-based detection of self-admitted technical debt: From performance to explainability,'' \emph{ACM Trans. Softw. Eng. Methodol.}, vol. 28, no. 3, art. 15, 2019.
+\bibitem{chakraborty2022} S. Chakraborty, R. Krishna, Y. Ding, and B. Ray, ``Deep learning based vulnerability detection: Are we there yet?'' \emph{IEEE Trans. Softw. Eng.}, vol. 48, no. 9, pp. 3280--3296, 2022.
+\bibitem{croft2023} R. Croft, M. A. Babar, and M. M. Kholoosi, ``Data quality for software vulnerability datasets,'' in \emph{Proc. IEEE/ACM 45th Int. Conf. Software Engineering (ICSE)}, 2023.
+\bibitem{dietterich1998} T. G. Dietterich, ``Approximate statistical tests for comparing supervised classification learning algorithms,'' \emph{Neural Computation}, vol. 10, no. 7, pp. 1895--1923, 1998.
+\end{thebibliography}
+
+\end{document}
