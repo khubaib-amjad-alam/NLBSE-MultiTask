@@ -1,0 +1,44 @@
+{
+  "variant": "V0 code only, plain loss",
+  "seed": 42,
+  "train_seconds": 475.4001920223236,
+  "validation_inference_seconds": 119.4817144870758,
+  "selected_thresholds": [
+    0.58,
+    0.04
+  ],
+  "validation_dev_t0.5": {
+    "Vulnerability Accuracy": 0.8937967069688316,
+    "Vulnerability P": 0.8608145512060102,
+    "Vulnerability R": 0.8065950351982215,
+    "Vulnerability F1": 0.832823259372609,
+    "Vulnerability macro-F1": 0.8775014703060178,
+    "Vulnerability MCC": 0.7559814886390996,
+    "Vulnerability PR-AUC": 0.9249885013369316,
+    "SATD Accuracy": 0.9835348441582114,
+    "SATD P": 0.0,
+    "SATD R": 0.0,
+    "SATD F1": 0.0,
+    "SATD macro-F1": 0.495849542071247,
+    "SATD MCC": 0.0,
+    "SATD PR-AUC": 0.10161226984221831,
+    "Mean F1": 0.4164116296863045
+  },
+  "validation_dev_tuned": {
+    "Vulnerability Accuracy": 0.8954979038823744,
+    "Vulnerability P": 0.883125,
+    "Vulnerability R": 0.7852908484623935,
+    "Vulnerability F1": 0.8313394783290842,
+    "Vulnerability macro-F1": 0.8778176264884858,
+    "Vulnerability MCC": 0.7587466730465205,
+    "Vulnerability PR-AUC": 0.9249885013369316,
+    "SATD Accuracy": 0.9626951819673127,
+    "SATD P": 0.13276231263383298,
+    "SATD R": 0.22878228782287824,
+    "SATD F1": 0.16802168021680217,
+    "SATD macro-F1": 0.5744707530978355,
+    "SATD MCC": 0.15617026562802538,
+    "SATD PR-AUC": 0.10161226984221831,
+    "Mean F1": 0.4996805792729432
+  }
+}

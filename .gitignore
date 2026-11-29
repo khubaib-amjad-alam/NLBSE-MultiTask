@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+nlbse27_model*/
+paper/*.aux
+paper/*.log
+paper/*.out
+.DS_Store

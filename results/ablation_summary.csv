@@ -1,0 +1,11 @@
+,,Vulnerability F1,Vulnerability F1,SATD F1,SATD F1,SATD R,SATD R,Mean F1,Mean F1
+,,mean,std,mean,std,mean,std,mean,std
+Variant,Thresholds,,,,,,,,
+"V0 code only, plain loss",validation_dev_t0.5,0.828,0.004,0.0,0.0,0.0,0.0,0.414,0.002
+"V0 code only, plain loss",validation_dev_tuned,0.828,0.004,0.292,0.262,0.368,0.129,0.56,0.131
+"V1 comments first, plain loss",validation_dev_t0.5,0.829,0.014,0.294,0.509,0.266,0.46,0.561,0.261
+"V1 comments first, plain loss",validation_dev_tuned,0.829,0.014,0.447,0.375,0.538,0.225,0.638,0.194
+"V2 code only, class weights",validation_dev_t0.5,0.82,0.006,0.833,0.029,0.766,0.009,0.827,0.016
+"V2 code only, class weights",validation_dev_tuned,0.82,0.006,0.848,0.011,0.753,0.013,0.834,0.007
+"V3 comments first, class weights",validation_dev_t0.5,0.826,0.014,0.889,0.001,0.817,0.008,0.858,0.007
+"V3 comments first, class weights",validation_dev_tuned,0.825,0.013,0.889,0.003,0.807,0.006,0.857,0.005

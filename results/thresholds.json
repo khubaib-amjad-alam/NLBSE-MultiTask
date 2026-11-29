@@ -1,0 +1,22 @@
+{
+  "TF-IDF + LR (tuned t)": [
+    0.54,
+    0.86
+  ],
+  "Official baseline (t=0.5)": [
+    0.5,
+    0.5
+  ],
+  "Official baseline (tuned t)": [
+    0.28,
+    0.02
+  ],
+  "Ours (t=0.5)": [
+    0.5,
+    0.5
+  ],
+  "Ours (tuned t)": [
+    0.44,
+    0.1
+  ]
+}

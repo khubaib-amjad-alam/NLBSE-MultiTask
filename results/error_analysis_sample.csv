@@ -1,0 +1,477 @@
+task,row,type,prob,tokens,satd keyword,comments,code (start),manual review category
+Vulnerability,11581,FP (false alarm),0.72,350,False,,"
+static int vidioc_g_fmt_vid_cap(struct file *file, void *priv,
+                                struct v4l2_format *f) {
+  struct cx231xx *dev = video_drvdata(file);
+
+  dprintk(3, ""enter vidioc_g_fmt_vid_cap()\n"");
+  f->fmt.pix.pixelformat = V4L2_PIX_FMT_MPEG;
+  f->fmt.pix.bytesperline = 0;
+  f->fmt.pix.sizeimage = mpeglines * mpeglinesize;
+  f->fmt.pix.colorspace = V4L2_COLORSPACE_SMPTE170M;
+  f->fmt.pix.width = dev->ts1.width;
+  f->fmt.pix.height = dev->ts1.height;
+  f->fmt.pix.field = V4L2_FI",PENDING_MANUAL_ANNOTATION
+Vulnerability,25683,FN (missed),0.051,148,False,,"void RenderView::willClose(WebFrame *frame) {
+  if (!frame->parent()) {
+    const GURL &url = frame->url();
+    if (url.SchemeIs(""http"") || url.SchemeIs(""https""))
+      DumpLoadHistograms();
+  }
+
+  WebDataSource *ds = frame->dataSource();
+  NavigationState *navigation_state = NavigationState::FromDataSource(ds);
+  navigation_state->user_script_idle_scheduler()->Cancel();
+
+  autofill_helper_.FrameWillClose(frame);
+}",PENDING_MANUAL_ANNOTATION
+Vulnerability,30143,FP (false alarm),0.488,89,False,,"static inline void gen_op_eval_bl(TCGv dst, TCGv_i32 src)
+
+{
+
+  gen_mov_reg_V(cpu_tmp0, src);
+
+  gen_mov_reg_N(dst, src);
+
+  tcg_gen_xor_tl(dst, dst, cpu_tmp0);
+}",PENDING_MANUAL_ANNOTATION
+Vulnerability,24889,FN (missed),0.098,252,False,"The iterator could be on the reader page (it starts there). * But the head could have moved, since the reader was * found. Check for this case and assign the iterator * to the head page instead of next.","static void rb_inc_iter(struct ring_buffer_iter *iter) {
+  struct ring_buffer_per_cpu *cpu_buffer = iter->cpu_buffer;
+
+  /*
+   * The iterator could be on the reader page (it starts there).
+   * But the head could have moved, since the reader was
+   * found. Check for this case and assign the iterator
+   * to the head page instead of next.
+   */
+  if (iter->head_page == cpu_buffer->reader_page)
+    iter->head_page = rb_set_head_page(cpu_buffer);
+  else
+    rb_inc_page(cpu_buffer, &iter->head_page",PENDING_MANUAL_ANNOTATION
+Vulnerability,12897,FN (missed),0.074,433,False,,"static void free_netsgbuf(void *buf) {
+  struct octnet_buf_free_info *finfo;
+  struct octnic_gather *g;
+  struct sk_buff *skb;
+  int i, frags, iq;
+  struct lio *lio;
+
+  finfo = (struct octnet_buf_free_info *)buf;
+  skb = finfo->skb;
+  lio = finfo->lio;
+  g = finfo->g;
+  frags = skb_shinfo(skb)->nr_frags;
+
+  dma_unmap_single(&lio->oct_dev->pci_dev->dev, g->sg[0].ptr[0],
+                   (skb->len - skb->data_len), DMA_TO_DEVICE);
+
+  i = 1;
+  while (frags--) {
+    skb_frag_t *frag = &skb_shinfo(",PENDING_MANUAL_ANNOTATION
+Vulnerability,29353,FN (missed),0.256,478,True,FIXME: Incorrect for CSS regions.,"void RenderLayerCompositor::addToOverlapMap(OverlapMap &overlapMap,
+                                            RenderLayer *layer,
+                                            IntRect &layerBounds,
+                                            bool &boundsComputed) {
+  if (layer->isRootLayer())
+    return;
+
+  if (!boundsComputed) {
+    layerBounds = enclosingIntRect(
+        overlapMap.geometryMap().absoluteRect(layer->overlapBounds()));
+    if (layerBounds.isEmpty())
+      layerBounds.setSize(Int",PENDING_MANUAL_ANNOTATION
+Vulnerability,29817,FN (missed),0.023,208,False,,"void impeg2d_peek_next_start_code(dec_state_t *ps_dec) {
+  stream_t *ps_stream;
+  ps_stream = &ps_dec->s_bit_stream;
+
+  impeg2d_bit_stream_flush_to_byte_boundary(ps_stream);
+
+  while (
+      (impeg2d_bit_stream_nxt(ps_stream, START_CODE_PREFIX_LEN) !=
+       START_CODE_PREFIX) &&
+      (ps_dec->s_bit_stream.u4_offset <= ps_dec->s_bit_stream.u4_max_offset)) {
+    impeg2d_bit_stream_get(ps_stream, 8);
+  }
+  return;
+}",PENDING_MANUAL_ANNOTATION
+Vulnerability,1694,FP (false alarm),0.733,685,False,Rather boring; check for individual interrupts and process them. Unknown interrupt. Pray.,"static irqreturn_t snd_nm256_interrupt_zx(int irq, void *dev_id) {
+  struct nm256 *chip = dev_id;
+  u32 status;
+  u8 cbyte;
+
+  status = snd_nm256_readl(chip, NM_INT_REG);
+
+  if (status == 0)
+    return snd_nm256_intr_check(chip);
+
+  chip->badintrcount = 0;
+
+  /* Rather boring; check for individual interrupts and process them. */
+
+  spin_lock(&chip->reg_lock);
+  if (status & NM2_PLAYBACK_INT) {
+    status &= ~NM2_PLAYBACK_INT;
+    NM2_ACK_INT(chip, NM2_PLAYBACK_INT);
+    snd_nm256_playback_update",PENDING_MANUAL_ANNOTATION
+Vulnerability,20068,FN (missed),0.056,631,False,,"static int xenhcd_urb_request_done(struct xenhcd_info *info,
+                                   unsigned int *eoiflag) {
+  struct xenusb_urb_response res;
+  RING_IDX i, rp;
+  __u16 id;
+  int more_to_do = 0;
+  unsigned long flags;
+
+  spin_lock_irqsave(&info->lock, flags);
+
+  rp = info->urb_ring.sring->rsp_prod;
+  if (RING_RESPONSE_PROD_OVERFLOW(&info->urb_ring, rp)) {
+    xenhcd_set_error(info, ""Illegal index on urb-ring"");
+    goto err;
+  }
+  rmb();
+
+  for (i = info->urb_ring.rsp_cons; i != rp; ",PENDING_MANUAL_ANNOTATION
+Vulnerability,20207,FP (false alarm),0.565,210,False,,"static void usb_onetouch_pm_hook(struct us_data *us, int action) {
+  struct usb_onetouch *onetouch = (struct usb_onetouch *)us->extra;
+
+  if (onetouch->is_open) {
+    switch (action) {
+    case US_SUSPEND:
+      usb_kill_urb(onetouch->irq);
+      break;
+    case US_RESUME:
+      if (usb_submit_urb(onetouch->irq, GFP_NOIO) != 0)
+        dev_err(&onetouch->irq->dev->dev, ""usb_submit_urb failed\n"");
+      break;
+    default:
+      break;
+    }
+  }
+}",PENDING_MANUAL_ANNOTATION
+Vulnerability,30494,FN (missed),0.141,387,False,"not needed by IDE spec, but needed by Windows","void ide_sector_read(IDEState *s) {
+  int64_t sector_num;
+  int n;
+  s->status = READY_STAT | SEEK_STAT;
+  s->error = 0; /* not needed by IDE spec, but needed by Windows */
+  sector_num = ide_get_sector(s);
+  n = s->nsector;
+  if (n == 0) {
+    ide_transfer_stop(s);
+    s->status |= BUSY_STAT;
+    if (n > s->req_nb_sectors) {
+      n = s->req_nb_sectors;
+#if defined(DEBUG_IDE)
+      printf(""sector=%"" PRId64 ""\n"", sector_num);
+#endif
+      s->iov.iov_base = s->io_buffer;
+      s->iov.iov_len = n ",PENDING_MANUAL_ANNOTATION
+Vulnerability,3384,FN (missed),0.327,788,False,,"
+static long kvm_vm_ioctl_check_extension_generic(struct kvm *kvm, long arg) {
+  switch (arg) {
+  case KVM_CAP_USER_MEMORY:
+  case KVM_CAP_DESTROY_MEMORY_REGION_WORKS:
+  case KVM_CAP_JOIN_MEMORY_REGIONS_WORKS:
+  case KVM_CAP_INTERNAL_ERROR_DATA:
+#ifdef CONFIG_HAVE_KVM_MSI
+  case KVM_CAP_SIGNAL_MSI:
+#endif
+#ifdef CONFIG_HAVE_KVM_IRQFD
+  case KVM_CAP_IRQFD:
+  case KVM_CAP_IRQFD_RESAMPLE:
+#endif
+  case KVM_CAP_IOEVENTFD_ANY_LENGTH:
+  case KVM_CAP_CHECK_EXTENSION_VM:
+  case KVM_CAP_ENABLE_CAP_VM:
+  ",PENDING_MANUAL_ANNOTATION
+Vulnerability,673,FN (missed),0.06,572,False,and this needs to be special for initial family lookups send all events,"int genl_register_family(struct genl_family *family) {
+  int err, i;
+  int start = GENL_START_ALLOC, end = GENL_MAX_ID;
+
+  err = genl_validate_ops(family);
+  if (err)
+    return err;
+
+  genl_lock_all();
+
+  if (genl_family_find_byname(family->name)) {
+    err = -EEXIST;
+    goto errout_locked;
+  }
+
+  if (family == &genl_ctrl) {
+    /* and this needs to be special for initial family lookups */
+    start = end = GENL_ID_CTRL;
+  } else if (strcmp(family->name, ""pmcraid"") == 0) {
+    start = end = GE",PENDING_MANUAL_ANNOTATION
+Vulnerability,8041,FP (false alarm),0.998,693,False,,"
+static enum drm_connector_status
+nv17_tv_detect(struct drm_encoder *encoder, struct drm_connector *connector) {
+  struct drm_device *dev = encoder->dev;
+  struct nouveau_drm *drm = nouveau_drm(dev);
+  struct drm_mode_config *conf = &dev->mode_config;
+  struct nv17_tv_encoder *tv_enc = to_tv_enc(encoder);
+  struct dcb_output *dcb = tv_enc->base.dcb;
+  bool reliable = get_tv_detect_quirks(dev, &tv_enc->pin_mask);
+
+  if (nv04_dac_in_use(encoder))
+    return connector_status_disconnected;
+
+  if (re",PENDING_MANUAL_ANNOTATION
+Vulnerability,25725,FN (missed),0.023,171,False,,"void ResourceDispatcherHostImpl::BlockRequestsForRoute(int child_id,
+                                                       int route_id) {
+  ProcessRouteIDs key(child_id, route_id);
+  DCHECK(blocked_loaders_map_.find(key) == blocked_loaders_map_.end())
+      << ""BlockRequestsForRoute called  multiple time for the same RVH"";
+  blocked_loaders_map_[key] = new BlockedLoadersList();
+}",PENDING_MANUAL_ANNOTATION
+SATD,4187,FN (missed),0.007,234,False,,"static bool is_prefix_bad(struct insn *insn) {
+  insn_byte_t p;
+  int i;
+
+  for_each_insn_prefix(insn, i, p) {
+    insn_attr_t attr;
+
+    attr = inat_get_opcode_attribute(p);
+    switch (attr) {
+    case INAT_MAKE_PREFIX(INAT_PFX_ES):
+    case INAT_MAKE_PREFIX(INAT_PFX_CS):
+    case INAT_MAKE_PREFIX(INAT_PFX_DS):
+    case INAT_MAKE_PREFIX(INAT_PFX_SS):
+    case INAT_MAKE_PREFIX(INAT_PFX_LOCK):
+      return true;
+    }
+  }
+  return false;
+}",PENDING_MANUAL_ANNOTATION
+SATD,12077,FN (missed),0.002,130,False,,"bool vmci_ctx_exists(u32 cid) {
+  struct vmci_ctx *context;
+  bool exists = false;
+
+  rcu_read_lock();
+
+  list_for_each_entry_rcu(context, &ctx_list.head, list_item) {
+    if (context->cid == cid) {
+      exists = true;
+      break;
+    }
+  }
+
+  rcu_read_unlock();
+  return exists;
+}",PENDING_MANUAL_ANNOTATION
+SATD,20297,FN (missed),0.002,181,False,,"static int set_bit_to_user(int nr, void __user *addr) {
+  unsigned long log = (unsigned long)addr;
+  struct page *page;
+  void *base;
+  int bit = nr + (log % PAGE_SIZE) * 8;
+  int r;
+
+  r = pin_user_pages_fast(log, 1, FOLL_WRITE, &page);
+  if (r < 0)
+    return r;
+  BUG_ON(r != 1);
+  base = kmap_atomic(page);
+  set_bit(bit, base);
+  kunmap_atomic(base);
+  unpin_user_pages_dirty_lock(&page, 1, true);
+  return 0;
+}",PENDING_MANUAL_ANNOTATION
+SATD,7257,FN (missed),0.02,452,False,Make sure the FBs have been swapped so that cleanups in the * new_state performs a cleanup in the old FB.,"void drm_atomic_helper_async_commit(struct drm_device *dev,
+                                    struct drm_atomic_state *state) {
+  struct drm_plane *plane;
+  struct drm_plane_state *plane_state;
+  const struct drm_plane_helper_funcs *funcs;
+  int i;
+
+  for_each_new_plane_in_state(state, plane, plane_state, i) {
+    struct drm_framebuffer *new_fb = plane_state->fb;
+    struct drm_framebuffer *old_fb = plane->state->fb;
+
+    funcs = plane->helper_private;
+    funcs->atomic_async_update(plane, sta",PENDING_MANUAL_ANNOTATION
+SATD,22116,FN (missed),0.007,171,False,,"void btext_map(void) {
+  unsigned long base, offset, size;
+  unsigned char *vbase;
+
+  boot_text_mapped = 0;
+  if (!dispDeviceBase)
+    return;
+  base = ((unsigned long)dispDeviceBase) & 0xFFFFF000UL;
+  offset = ((unsigned long)dispDeviceBase) - base;
+  size = dispDeviceRowBytes * dispDeviceRect[3] + offset + dispDeviceRect[0];
+  vbase = ioremap_wc(base, size);
+  if (!vbase)
+    return;
+  logicalDisplayBase = vbase + offset;
+  boot_text_mapped = 1;
+}",PENDING_MANUAL_ANNOTATION
+SATD,2942,FN (missed),0.005,382,False,,"static void htmlDtdDumpOutput(xmlOutputBufferPtr buf, xmlDocPtr doc,
+                              const char *encoding ATTRIBUTE_UNUSED) {
+  xmlDtdPtr cur = doc->intSubset;
+
+  if (cur == NULL) {
+    htmlSaveErr(XML_SAVE_NO_DOCTYPE, (xmlNodePtr)doc, NULL);
+    return;
+  }
+  xmlOutputBufferWriteString(buf, ""<!DOCTYPE "");
+  xmlOutputBufferWriteString(buf, (const char *)cur->name);
+  if (cur->ExternalID != NULL) {
+    xmlOutputBufferWriteString(buf, "" PUBLIC "");
+    xmlBufWriteQuotedString(buf->buf",PENDING_MANUAL_ANNOTATION
+SATD,11164,FN (missed),0.002,38,False,,"static inline float get_scale_from_sample_size(int sampleSize) {
+  return 1.0f / ((float)sampleSize);
+}",PENDING_MANUAL_ANNOTATION
+SATD,3353,FN (missed),0.006,536,False,,"int parse_cpu_list(char *cpu_list, char **monitored_cpus) {
+  char *mon_cpus;
+  const char *p;
+  int end_cpu;
+  int nr_cpus;
+  int cpu;
+  int i;
+
+  nr_cpus = sysconf(_SC_NPROCESSORS_CONF);
+
+  mon_cpus = calloc(nr_cpus, sizeof(char));
+  if (!mon_cpus)
+    goto err;
+
+  for (p = cpu_list; *p;) {
+    cpu = atoi(p);
+    if (cpu < 0 || (!cpu && *p != '0') || cpu >= nr_cpus)
+      goto err;
+
+    while (isdigit(*p))
+      p++;
+    if (*p == '-') {
+      p++;
+      end_cpu = atoi(p);
+      if (end_cpu < ",PENDING_MANUAL_ANNOTATION
+SATD,1778,FN (missed),0.006,718,False,to clear DEAD status we must first clear RUN set it to quiescent to be on the safe side new problem now bump the values to reflect the amount we haven't yet shifted point at our patched up command block we must re-start the controller should complete clearing the DEAD status,"static inline void
+snd_pmac_pcm_dead_xfer(struct pmac_stream *rec,
+                       volatile struct dbdma_cmd __iomem *cp) {
+  unsigned short req, res;
+  unsigned int phy;
+
+  /* to clear DEAD status we must first clear RUN
+     set it to quiescent to be on the safe side */
+  (void)in_le32(&rec->dma->status);
+  out_le32(&rec->dma->control, (RUN | PAUSE | FLUSH | WAKE) << 16);
+
+  if (!emergency_in_use) { /* new problem */
+    memcpy((void *)emergency_dbdma.cmds, (void *)cp, sizeof(struct dbd",PENDING_MANUAL_ANNOTATION
+SATD,30398,FN (missed),0.006,380,False,,"matroska_ebmlnum_uint(uint8_t *data,
+
+                      uint32_t size,
+
+                      uint64_t *num)
+
+{
+
+  int len_mask = 0x80, read = 1, n = 1, num_ffs = 0;
+
+  uint64_t total;
+
+  if (size <= 0)
+
+    return AVERROR_INVALIDDATA;
+
+  total = data[0];
+
+  while (read <= 8 && !(total & len_mask)) {
+
+    read++;
+
+    len_mask >>= 1;
+  }
+
+  if (read > 8)
+
+    return AVERROR_INVALIDDATA;
+
+  if ((total &= (len_mask - 1)) == len_mask - 1)
+
+    num_ffs++;
+
+  if (size < read)
+
+    return AVERROR_",PENDING_MANUAL_ANNOTATION
+SATD,4781,FN (missed),0.005,588,False,"No FUA No HPA No NCQ/AN etc Set feature bits the firmware neglects LBA, DMA Word 83 is valid and LBA48 LBA48 on Clear the serial number because it's different each boot which breaks validation on resume","static unsigned int it821x_read_id(struct ata_device *adev,
+                                   struct ata_taskfile *tf, __le16 *id) {
+  unsigned int err_mask;
+  unsigned char model_num[ATA_ID_PROD_LEN + 1];
+
+  err_mask = ata_do_dev_read_id(adev, tf, id);
+  if (err_mask)
+    return err_mask;
+  ata_id_c_string((u16 *)id, model_num, ATA_ID_PROD, sizeof(model_num));
+
+  id[83] &= cpu_to_le16(~(1 << 12));
+  id[84] &= cpu_to_le16(~(1 << 6));  /* No FUA */
+  id[85] &= cpu_to_le16(~(1 << 10)); /* No HPA ",PENDING_MANUAL_ANNOTATION
+SATD,29675,FP (false alarm),0.169,235,False,weird weird,"long long Chapters::Atom::GetTime(const Chapters *pChapters,
+                                  long long timecode) {
+  if (pChapters == NULL)
+    return -1;
+
+  Segment *const pSegment = pChapters->m_pSegment;
+
+  if (pSegment == NULL) // weird
+    return -1;
+
+  const SegmentInfo *const pInfo = pSegment->GetInfo();
+
+  if (pInfo == NULL)
+    return -1;
+
+  const long long timecode_scale = pInfo->GetTimeCodeScale();
+
+  if (timecode_scale < 1) // weird
+    return -1;
+
+  if (timecode < 0)
+    return -1",PENDING_MANUAL_ANNOTATION
+SATD,15500,FN (missed),0.005,160,False,,"static void ipw2100_tx_timeout(struct net_device *dev, unsigned int txqueue) {
+  struct ipw2100_priv *priv = libipw_priv(dev);
+
+  dev->stats.tx_errors++;
+
+#ifdef CONFIG_IPW2100_MONITOR
+  if (priv->ieee->iw_mode == IW_MODE_MONITOR)
+    return;
+#endif
+
+  IPW_DEBUG_INFO(""%s: TX timed out.  Scheduling firmware restart.\n"",
+                 dev->name);
+  schedule_reset(priv);
+}",PENDING_MANUAL_ANNOTATION
+SATD,14993,FN (missed),0.007,255,False,,"static int phylink_mii_emul_read(unsigned int reg,
+                                 struct phylink_link_state *state) {
+  struct fixed_phy_status fs;
+  unsigned long *lpa = state->lp_advertising;
+  int val;
+
+  fs.link = state->link;
+  fs.speed = state->speed;
+  fs.duplex = state->duplex;
+  fs.pause = test_bit(ETHTOOL_LINK_MODE_Pause_BIT, lpa);
+  fs.asym_pause = test_bit(ETHTOOL_LINK_MODE_Asym_Pause_BIT, lpa);
+
+  val = swphy_read_reg(reg, &fs);
+  if (reg == MII_BMSR) {
+    if (!state->an_complete",PENDING_MANUAL_ANNOTATION
+SATD,18123,FN (missed),0.005,503,False,leading connection? then give up on recovery. flush queued up work because we free the connection below regular RX path uses back_lock,"void iscsi_conn_teardown(struct iscsi_cls_conn *cls_conn) {
+  struct iscsi_conn *conn = cls_conn->dd_data;
+  struct iscsi_session *session = conn->session;
+
+  iscsi_remove_conn(cls_conn);
+
+  del_timer_sync(&conn->transport_timer);
+
+  mutex_lock(&session->eh_mutex);
+  spin_lock_bh(&session->frwd_lock);
+  conn->c_stage = ISCSI_CONN_CLEANUP_WAIT;
+  if (session->leadconn == conn) {
+    /*
+     * leading connection? then give up on recovery.
+     */
+    session->state = ISCSI_STATE_TERMINATE;
+    wak",PENDING_MANUAL_ANNOTATION

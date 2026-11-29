@@ -1,0 +1,11 @@
+Task,Subset,functions,error rate %
+Vulnerability,all,30655,4.88
+Vulnerability,truncated (>512 tokens),3498,11.58
+Vulnerability,not truncated,27157,4.01
+Vulnerability,has comments,4423,9.04
+Vulnerability,no comments,26232,4.17
+SATD,all,30655,0.22
+SATD,truncated (>512 tokens),3498,0.43
+SATD,not truncated,27157,0.19
+SATD,has comments,4423,0.5
+SATD,no comments,26232,0.17

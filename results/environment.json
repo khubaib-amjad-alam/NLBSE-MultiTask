@@ -1,0 +1,17 @@
+{
+  "python": "3.13.16",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "torch": "2.14.1+cu130",
+  "transformers": "5.22.1",
+  "datasets": "4.8.5",
+  "scikit_learn": "1.6.1",
+  "cuda": "13.0",
+  "device": "Tesla T4",
+  "max_length": 512,
+  "split_seed": 42,
+  "ablation_seeds": [
+    42,
+    43,
+    44
+  ]
+}

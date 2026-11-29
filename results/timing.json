@@ -1,0 +1,10 @@
+{
+  "tfidf_train_s": 47.711609840393066,
+  "tfidf_infer_s": 2.0015223026275635,
+  "tfidf_features": 300000,
+  "baseline_infer_s": 221.73907041549683,
+  "main_train_s": 4728.526047945023,
+  "main_infer_s": 222.06785202026367,
+  "main_gflops": 39.33589721088,
+  "codeonly_gflops": 38.50387617792
+}
